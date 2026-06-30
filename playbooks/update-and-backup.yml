@@ -1,0 +1,43 @@
+---
+- name: Update HP Laptop and Backup Files
+  hosts: ubuntu_laptops
+  become: yes
+  gather_facts: yes
+
+  vars:
+    backup_dir: "/home/cloudthrieesecurity/ansible-backups"
+
+  tasks:
+    - name: Show system info
+      ansible.builtin.debug:
+        msg:
+          - "Machine: {{ inventory_hostname }}"
+          - "IP: {{ ansible_default_ipv4.address }}"
+          - "OS: {{ ansible_distribution }} {{ ansible_distribution_version }}"
+          - "Memory: {{ ansible_memtotal_mb }} MB"
+
+    - name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: yes
+        cache_valid_time: 3600
+      register: apt_update
+
+    - name: Show update result
+      ansible.builtin.debug:
+        msg: "Apt cache updated: {{ 'Yes' if apt_update.changed else 'No (already current)' }}"
+
+    - name: Create backup directory
+      ansible.builtin.file:
+        path: "{{ backup_dir }}"
+        state: directory
+        mode: '0755'
+
+    - name: Backup .bashrc
+      ansible.builtin.copy:
+        src: "/home/cloudthrieesecurity/.bashrc"
+        dest: "{{ backup_dir }}/bashrc_{{ ansible_date_time.date }}.bak"
+        remote_src: yes
+
+    - name: Show backup done
+      ansible.builtin.debug:
+        msg: "Backup saved to {{ backup_dir }}/bashrc_{{ ansible_date_time.date }}.bak"
